@@ -1,0 +1,2 @@
+# Keep line endings as LF everywhere (also on Windows checkouts), so diffs stay clean.
+* text=auto eol=lf
