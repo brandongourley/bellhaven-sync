@@ -1,0 +1,15 @@
+# Secrets: never commit (the CRM token lives in .env)
+.env
+.env.*
+!.env.example
+
+# Local state: proposal/decision database and CRM snapshots stay off the public repo
+*.db
+*.db-journal
+*.sqlite3
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/

@@ -1,0 +1,5 @@
+requests>=2.31          # HTTP for the website and the CRM API
+beautifulsoup4>=4.12    # parse the community pages
+flask>=3.0              # the local review app
+python-dotenv>=1.0      # load CRM_TOKEN from .env
+pytest>=8.0             # tests
