@@ -177,12 +177,14 @@ def website_coverage(conn, accounts):
             continue
         account = primary["account"]
         claimed |= {account["account_id"]} | {d["account"]["account_id"] for d in result["duplicates"]}
-        wrong = [] if account.get("parent_id") == bellhaven_id else ["parent"]
-        wrong += [SITE_FIELD[f] for f in config.UPDATE_FIELDS if not same_value(f, account.get(f), loc[SITE_FIELD[f]])]
-        if result["duplicates"]:
-            wrong.append(f"{len(result['duplicates'])} duplicate copies still current")
+        wrong = [] if account.get("parent_id") == bellhaven_id else ["not under Bellhaven"]
+        wrong += [f"{SITE_FIELD[f]} differs" for f in config.UPDATE_FIELDS
+                  if not same_value(f, account.get(f), loc[SITE_FIELD[f]])]
+        copies = len(result["duplicates"])
+        if copies:
+            wrong.append(f"{copies} duplicate {'copy' if copies == 1 else 'copies'} still current")
         if wrong:
-            gaps.append(f"{loc['name']} ({account['account_id']}): {', '.join(wrong)} differ")
+            gaps.append(f"{loc['name']} ({account['account_id']}): {'; '.join(wrong)}")
     unlisted = [a for a in accounts if a.get("parent_id") == bellhaven_id and a.get("status") == config.ACTIVE
                 and is_current(a) and a["account_id"] not in claimed]
     unlisted_notes = [f"{a['name']} ({a['account_id']}) is under Bellhaven and Active but not on the website"
@@ -208,9 +210,9 @@ def format_report(checks, n_accounts):
              "and the log of approved writes.", ""]
     for number, c in enumerate(checks, start=1):
         lines.append(f"- **{c['result']}** {number}. {c['title']}: {c['summary']}.")
-        lines += [f"  - {problem}" for problem in c["problems"][:25]]
-        if len(c["problems"]) > 25:
-            lines.append(f"  - ... and {len(c['problems']) - 25} more")
+        lines += [f"  - {problem}" for problem in c["problems"][:40]]
+        if len(c["problems"]) > 40:
+            lines.append(f"  - ... and {len(c['problems']) - 40} more")
     failed = any(c["result"] == "FAIL" for c in checks)
     lines += ["", f"**Result: {'FAIL' if failed else 'PASS'}**"]
     return "\n".join(lines)

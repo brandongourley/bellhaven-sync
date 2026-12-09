@@ -59,14 +59,14 @@ def format_summary(s):
     lines = [f"Run {s['run_id']}: {s['communities']} communities on the website, {s['accounts']} CRM accounts "
              f"(Bellhaven parent {s['bellhaven_id']})", ""]
     lines += [f"  {count:3} locations {status}" for status, count in sorted(s["locations"].items())]
-    lines += ["", f"  {'Proposals by type':58} {'new':>4} {'waiting':>8} {'decided':>8}"]
+    lines += ["", f"  {'Proposals by type':60} {'new':>4} {'waiting':>8} {'decided':>8}"]
     for kind, label in KIND_LABELS.items():
         c = s["by_kind"][kind]
-        lines.append(f"  {label:58} {c.get('new', 0):4} {c.get('waiting', 0):8} {c.get('decided', 0):8}")
+        lines.append(f"  {label:60} {c.get('new', 0):4} {c.get('waiting', 0):8} {c.get('decided', 0):8}")
     totals = Counter()
     for counts in s["by_kind"].values():
         totals.update(counts)
-    lines.append(f"  {'Total':58} {totals['new']:4} {totals['waiting']:8} {totals['decided']:8}")
+    lines.append(f"  {'Total':60} {totals['new']:4} {totals['waiting']:8} {totals['decided']:8}")
     lines += ["", "  new = first proposed this run; waiting = proposed before, still not decided;",
               "  decided = already approved or rejected, so not proposed again.",
               f"  {s['obsoleted']} earlier proposals are no longer needed and were set aside (obsolete).", "",
