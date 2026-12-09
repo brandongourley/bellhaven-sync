@@ -1,0 +1,70 @@
+# Daily run of the pipeline. It only READS the website and the CRM and stores proposals:
+# nothing is written to the CRM unless a person approves it in the review app.
+#
+# Setup: add the CRM token as a repository secret named CRM_TOKEN
+# (Settings > Secrets and variables > Actions). It is never printed: GitHub masks secrets in logs.
+#
+# bellhaven.db is the memory between runs (it is how a re-run skips decided proposals). Here it
+# lives in the Actions cache: each run restores the newest copy and saves its own. The review app
+# keeps its own copy on the reviewer's computer, so this scheduled run works as a daily monitor
+# (what changed, what is waiting, and a loud failure if the site or API breaks). To share one
+# memory with the review app, schedule run.py on the reviewer's computer instead (see README).
+name: Daily Bellhaven sync
+
+on:
+  schedule:
+    - cron: "0 11 * * *"   # every day at 11:00 UTC (4:00 AM Mountain)
+  workflow_dispatch:         # adds a "Run workflow" button for a manual run
+
+concurrency:
+  group: bellhaven-sync      # never two runs at the same time
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash          # explicit bash adds "pipefail", so a failing run.py fails the job even through tee
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Tests
+        run: python -m pytest -q
+
+      - name: Restore the proposal database from the last run
+        uses: actions/cache/restore@v6
+        with:
+          path: bellhaven.db
+          key: bellhaven-db-${{ github.run_id }}
+          restore-keys: bellhaven-db-
+
+      - name: Run the pipeline (read-only)
+        env:
+          CRM_TOKEN: ${{ secrets.CRM_TOKEN }}
+        run: python run.py | tee run.log
+
+      - name: Add the summary to the run page
+        if: always()
+        run: |
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat run.log >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || echo "run.py did not finish" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save the proposal database for the next run
+        if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: bellhaven.db
+          key: bellhaven-db-${{ github.run_id }}
