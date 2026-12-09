@@ -68,6 +68,7 @@ CREATE TABLE IF NOT EXISTS api_log (
     response TEXT,
     before TEXT,               -- the account just before the write
     after TEXT,                -- the account just after it
+    ok INTEGER NOT NULL,       -- 1 = accepted AND read back exactly as sent
     note TEXT,
     at TEXT NOT NULL
 );
@@ -214,11 +215,11 @@ def history(conn):
     return [dict(r) for r in rows]
 
 
-def log_write(conn, key, step, method, path, request, status_code, response, before=None, after=None, note=None):
+def log_write(conn, key, step, method, path, request, status_code, response, before, after, ok, note=None):
     conn.execute("""INSERT INTO api_log (proposal_key, step, method, path, request, status_code, response,
-                    before, after, note, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    before, after, ok, note, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                  (key, step, method, path, json.dumps(request), status_code, json.dumps(response),
-                  json.dumps(before), json.dumps(after), note, now()))
+                  json.dumps(before), json.dumps(after), int(ok), note, now()))
     conn.commit()
 
 
@@ -231,5 +232,6 @@ def api_log(conn, key=None):
     return [decode(r) for r in rows]
 
 
-def succeeded(entry):
-    return entry["status_code"] is not None and 200 <= entry["status_code"] < 300
+def completed_steps(conn, key):
+    """{step number: log entry} for the steps of this proposal that fully went through."""
+    return {entry["step"]: entry for entry in api_log(conn, key) if entry["ok"]}

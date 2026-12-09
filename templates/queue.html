@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Review queue</h1>
+<p class="lead">Each card is one proposed change, with the website and the CRM side by side (changed rows are
+highlighted). Nothing reaches the CRM until you click <b>Approve</b>. <b>Reject</b> records your decision, so
+the change is never proposed again; you can reopen it from the History page.</p>
+
+{% if not groups %}<p>Nothing is waiting for review. Run <code>python run.py</code> to check for changes.</p>{% endif %}
+
+{% for label, items in groups %}
+<h2>{{ label }} ({{ items|length }})</h2>
+{% for p in items %}
+<div class="card" id="{{ p.key }}">
+  <h3>{{ p.title }}
+    {% if p.status == 'failed' %}<span class="tag failed">failed: approve again to retry</span>{% endif %}</h3>
+  <p class="reason">{{ p.reason }}</p>
+
+  {% set table = p.evidence.table %}
+  <table>
+    <thead><tr><th></th>{% for column in table.columns %}<th>{{ column }}</th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for row in table.rows %}
+      <tr class="{{ 'changed' if row.changed }}"><th>{{ row.label }}</th>
+        {% for cell in row.cells %}<td>{{ cell }}</td>{% endfor %}</tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  {% if p.score is not none %}
+  <p class="signals"><b>Match score {{ p.score }}</b> (match at {{ threshold }}+):
+    {% for signal in p.evidence.signals %}<span>{{ signal }}</span>{% endfor %}</p>
+  {% endif %}
+  {% for note in p.evidence.notes %}<p class="note">{{ note }}</p>{% endfor %}
+
+  <details>
+    <summary>Exact API calls ({{ p.actions|length }})</summary>
+    {% for action in p.actions %}
+    <pre>{{ loop.index }}. {{ action.method }} /api/v1{{ action.path }}
+{{ action.body | pretty }}</pre>
+    {% endfor %}
+    {% if p.actions|length > 1 %}<p class="muted">{created_id} is replaced by the id the CRM returns for the account created in step 1.</p>{% endif %}
+  </details>
+
+  {% if attempts.get(p.key) %}
+  <details open>
+    <summary>Earlier attempt</summary>
+    {% for entry in attempts[p.key] %}
+    <pre>Step {{ entry.step }}: {{ entry.method }} {{ entry.path }} -> {{ entry.status_code or 'no answer' }}{% if entry.ok %} (done){% endif %}
+{% if entry.note %}{{ entry.note }}
+{% endif %}{{ entry.response | pretty }}</pre>
+    {% endfor %}
+  </details>
+  {% endif %}
+
+  <form class="decide" method="post">
+    <input type="text" name="comment" placeholder="Comment (optional, saved with your decision)">
+    <button class="approve" formaction="{{ url_for('approve', key=p.key) }}">Approve</button>
+    <button class="reject" formaction="{{ url_for('reject', key=p.key) }}">Reject</button>
+  </form>
+</div>
+{% endfor %}
+{% endfor %}
+{% endblock %}

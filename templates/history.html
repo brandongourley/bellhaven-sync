@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Decided &amp; history</h1>
+<p class="lead">Every decision, newest first. A rejection can be reversed with <b>Reopen</b>, which puts the
+proposal back in the review queue; that is logged here too.</p>
+
+{% if not events %}<p>No decisions yet.</p>{% else %}
+<table>
+  <thead><tr><th>When (UTC)</th><th>Decision</th><th>Proposal</th><th>Comment</th><th></th></tr></thead>
+  <tbody>
+  {% for e in events %}
+    <tr>
+      <td class="muted">{{ e.at }}</td>
+      <td><span class="tag {{ e.action }}">{{ e.action }}</span></td>
+      <td>{{ e.title }} <span class="muted">({{ kind_labels[e.kind] }})</span></td>
+      <td>{{ e.comment or '' }}</td>
+      <td>{% if e.id in reopenable %}
+        <form method="post" action="{{ url_for('reopen', key=e.proposal_key) }}"><button>Reopen</button></form>
+      {% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+
+{% if decided %}
+<h2>Decided proposals ({{ decided|length }})</h2>
+{% for p in decided %}
+<details>
+  <summary><span class="tag {{ p.status }}">{{ p.status }}</span> {{ p.title }}</summary>
+  <p>{{ p.reason }}</p>
+  {% for action in p.actions %}<pre>{{ action.method }} /api/v1{{ action.path }}
+{{ action.body | pretty }}</pre>{% endfor %}
+</details>
+{% endfor %}
+{% endif %}
+
+<h2>API log ({{ log|length }} writes)</h2>
+<p class="lead">Every request sent to the CRM, with its response and the account before and after.</p>
+{% for e in log %}
+<details>
+  <summary>{{ e.at }} &middot; {{ e.method }} {{ e.path }} &rarr;
+    {% if e.status_code %}{{ e.status_code }}{% elif e.ok %}not sent (reused){% else %}no answer{% endif %}
+    {% if e.ok %}<span class="tag approved">landed</span>{% else %}<span class="tag failed">failed</span>{% endif %}
+    &middot; {{ e.title }}</summary>
+  {% if e.note %}<p class="note">{{ e.note }}</p>{% endif %}
+  <pre>Request
+{{ e.request | pretty }}</pre>
+  <pre>Response
+{{ e.response | pretty }}</pre>
+  {% if e.before %}<pre>Before
+{{ e.before | pretty }}</pre>{% endif %}
+  {% if e.after %}<pre>After
+{{ e.after | pretty }}</pre>{% endif %}
+</details>
+{% endfor %}
+{% endblock %}

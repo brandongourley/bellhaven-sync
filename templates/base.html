@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Bellhaven CRM sync{% endblock %}</title>
+<style>
+  body { font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; color: #1d2433; background: #f4f5f7; }
+  header { background: #1d2433; color: #fff; padding: 12px 24px; display: flex; gap: 22px; align-items: baseline; flex-wrap: wrap; }
+  header strong { font-size: 16px; margin-right: 8px; }
+  header a { color: #c9d3f5; text-decoration: none; }
+  header a:hover { color: #fff; }
+  main { max-width: 1120px; margin: 0 auto; padding: 8px 24px 56px; }
+  h1 { font-size: 22px; margin: 18px 0 4px; }
+  h2 { font-size: 17px; margin: 26px 0 6px; }
+  .lead { color: #4a5368; margin: 0 0 12px; max-width: 820px; }
+  .flash { padding: 10px 14px; border-radius: 6px; margin: 14px 0 0; }
+  .flash.ok { background: #e2f4e7; border: 1px solid #b9e0c4; }
+  .flash.error { background: #fde9e9; border: 1px solid #f1c0c0; }
+  .card { background: #fff; border: 1px solid #dde1e8; border-radius: 8px; padding: 14px 18px 16px; margin: 12px 0; }
+  .card h3 { margin: 0 0 4px; font-size: 16px; }
+  .reason { margin: 4px 0 12px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; background: #fff; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #eceef3; vertical-align: top; }
+  thead th { font-weight: 600; color: #4a5368; border-bottom: 2px solid #dde1e8; }
+  tbody th { font-weight: 500; color: #4a5368; white-space: nowrap; width: 1%; }
+  tr.changed td { background: #fff4cc; }
+  .signals { margin: 10px 0 0; font-size: 14px; }
+  .signals span { display: inline-block; margin: 2px 6px 2px 0; padding: 1px 9px; border-radius: 10px; background: #eef0f5; font-size: 13px; }
+  .note { color: #4a5368; font-size: 14px; margin: 6px 0 0; }
+  details { margin: 10px 0 0; }
+  summary { cursor: pointer; color: #2b4fbf; font-size: 14px; }
+  pre { background: #f4f5f7; border-radius: 6px; padding: 8px 10px; overflow-x: auto; font-size: 13px; margin: 6px 0; }
+  form.decide { display: flex; gap: 8px; margin-top: 14px; }
+  form.decide input { flex: 1; padding: 6px 8px; border: 1px solid #c5cad6; border-radius: 6px; font: inherit; }
+  button { padding: 6px 16px; border-radius: 6px; border: 1px solid #8a93a8; background: #fff; font: inherit; cursor: pointer; }
+  button.approve { background: #1e7a3b; border-color: #1e7a3b; color: #fff; }
+  button.reject { color: #a3202a; border-color: #a3202a; }
+  .tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; background: #e7ebfb; vertical-align: middle; }
+  .tag.failed, .tag.rejected, .tag.blocked { background: #fde9e9; }
+  .tag.approved { background: #e2f4e7; }
+  .muted { color: #6a7286; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <strong>Bellhaven &rarr; CRM</strong>
+  <a href="{{ url_for('queue') }}">Review queue ({{ counts.get('pending', 0) + counts.get('failed', 0) }})</a>
+  <a href="{{ url_for('matched') }}">Matched locations</a>
+  <a href="{{ url_for('history') }}">Decided &amp; history ({{ counts.get('approved', 0) + counts.get('rejected', 0) }})</a>
+</header>
+<main>
+{% for category, message in get_flashed_messages(with_categories=true) %}
+  <div class="flash {{ category }}">{{ message }}</div>
+{% endfor %}
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

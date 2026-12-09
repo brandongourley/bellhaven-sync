@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Matched locations</h1>
+<p class="lead">Every community on the website (latest run) and the CRM account it matched. "Already correct"
+rows need no change; the others have proposals in the review queue or were already decided.</p>
+{% if not rows %}<p>No run yet. Run <code>python run.py</code> first.</p>{% else %}
+<table>
+  <thead><tr><th>Website community</th><th>Address</th><th>CRM account</th><th>Score</th><th>Result</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td><a href="{{ r.data.url }}">{{ r.data.name }}</a></td>
+      <td>{{ r.data.street }}, {{ r.data.city }}, {{ r.data.state }} {{ r.data.zip }}</td>
+      <td>{% if r.account_id %}{{ r.account_name }} <span class="muted">{{ r.account_id }}</span>{% else %}<span class="muted">none</span>{% endif %}</td>
+      <td>{{ r.score if r.score is not none else '' }}</td>
+      <td>{{ r.status }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}
