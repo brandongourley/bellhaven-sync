@@ -24,6 +24,7 @@ BELLHAVEN_PARENT_NAME = "Bellhaven Senior Living (Parent Account)"
 # matches, while a look-alike name somewhere else can't reach the threshold on its name.
 WEIGHTS = {"street": 40, "zip": 20, "city_state": 10, "name": 30}
 MATCH_THRESHOLD = 55  # on the real data: weakest true match 60, strongest look-alike 48.8
+NEAR_MISS_SCORE = 25  # non-matches scoring at least this are shown as evidence ("closest was...")
 
 # --- What we keep in sync with the website ------------------------------------------
 # Each field listed here is compared (ignoring formatting); a difference becomes an
